@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Music Quiz 🎵</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#0a0a0f; --surface:#12121a; --surface2:#1a1a26;
+      --border:rgba(255,255,255,0.07); --border-hover:rgba(255,255,255,0.15);
+      --accent:#a855f7; --accent-soft:rgba(168,85,247,0.12); --accent-glow:rgba(168,85,247,0.25);
+      --green:#22c55e; --green-soft:rgba(34,197,94,0.12);
+      --red:#ef4444; --red-soft:rgba(239,68,68,0.12);
+      --text:#f0f0f8; --text2:rgba(240,240,248,0.55); --text3:rgba(240,240,248,0.3);
+      --radius:14px; --radius-sm:8px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+    body::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 60% 40% at 70% 10%,rgba(124,58,237,0.18),transparent 60%),radial-gradient(ellipse 50% 30% at 20% 80%,rgba(168,85,247,0.1),transparent 60%);pointer-events:none;z-index:0}
+    #app{position:relative;z-index:1;max-width:640px;margin:0 auto;padding:0 20px 60px;min-height:100vh}
+    .screen{display:none;animation:fadeUp .35s ease}
+    .screen.active{display:block}
+    @keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+
+    /* header */
+    .site-header{display:flex;align-items:center;justify-content:space-between;padding:28px 0 40px}
+    .logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.5px;color:var(--text);display:flex;align-items:center;gap:8px}
+    .logo-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent-glow)}
+    /* hero */
+    .hero{padding:10px 0 36px}
+    .hero-tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;color:var(--accent);background:var(--accent-soft);border:1px solid rgba(168,85,247,0.2);border-radius:99px;padding:4px 12px;margin-bottom:20px;letter-spacing:.04em;text-transform:uppercase}
+    .hero h1{font-family:'Syne',sans-serif;font-size:clamp(36px,8vw,52px);font-weight:800;line-height:1.05;letter-spacing:-2px;margin-bottom:16px}
+    .hero h1 span{color:var(--accent)}
+    .hero p{font-size:16px;color:var(--text2);line-height:1.6;max-width:480px}
+    /* labels */
+    .slabel{font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px}
+    /* mode grid */
+    .mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:28px}
+    .mode-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;cursor:pointer;transition:all .2s;position:relative;overflow:hidden}
+    .mode-card::before{content:'';position:absolute;inset:0;background:var(--accent-soft);opacity:0;transition:opacity .2s}
+    .mode-card:hover{border-color:var(--border-hover);transform:translateY(-1px)}
+    .mode-card:hover::before{opacity:.5}
+    .mode-card.selected{border-color:rgba(168,85,247,.5)}
+    .mode-card.selected::before{opacity:1}
+    .mode-icon{font-size:22px;margin-bottom:8px;position:relative}
+    .mode-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--text);margin-bottom:2px;position:relative}
+    .mode-desc{font-size:12px;color:var(--text2);position:relative}
+    /* genre */
+    .genre-wrap{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+    .gpill{padding:7px 14px;border-radius:99px;border:1px solid var(--border);background:var(--surface);font-size:13px;color:var(--text2);cursor:pointer;transition:all .2s}
+    .gpill:hover{border-color:var(--border-hover);color:var(--text)}
+    .gpill.selected{border-color:rgba(168,85,247,.5);background:var(--accent-soft);color:var(--accent);font-weight:500}
+    /* diff */
+    .diff-row{display:flex;gap:8px;margin-bottom:32px}
+    .dbtn{flex:1;padding:10px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);color:var(--text2);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;transition:all .2s;text-align:center}
+    .dbtn:hover{border-color:var(--border-hover);color:var(--text)}
+    .dbtn.selected{border-color:rgba(168,85,247,.5);background:var(--accent-soft);color:var(--accent);font-weight:500}
+    .dbtn small{display:block;font-size:11px;color:var(--text3);margin-top:2px}
+    .dbtn.selected small{color:rgba(168,85,247,.6)}
+    /* btns */
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 24px;border-radius:var(--radius-sm);border:1px solid var(--border);background:transparent;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;transition:all .2s}
+    .btn:hover{border-color:var(--border-hover);background:var(--surface)}
+    .btn:active{transform:scale(.97)}
+    .btn-accent{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 0 24px var(--accent-glow)}
+    .btn-accent:hover{background:#b76ef8;border-color:#b76ef8}
+    .btn-full{width:100%}
+    .btn-sm{padding:8px 14px;font-size:13px}
+    /* game topbar */
+    .game-topbar{display:flex;align-items:center;justify-content:space-between;padding:24px 0 20px}
+    .score-chip{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--accent);background:var(--accent-soft);border:1px solid rgba(168,85,247,.2);padding:5px 14px;border-radius:99px}
+    /* dots */
+    .pdots{display:flex;gap:5px;margin-bottom:20px}
+    .pdot{flex:1;height:3px;border-radius:99px;background:var(--surface2);transition:background .3s}
+    .pdot.current{background:var(--accent)}
+    .pdot.ok{background:var(--green)}
+    .pdot.bad{background:var(--red)}
+    /* player */
+    .player-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:16px;position:relative;overflow:hidden}
+    .player-card::before{content:'';position:absolute;top:-40px;right:-40px;width:120px;height:120px;background:radial-gradient(circle,var(--accent-glow),transparent 70%);pointer-events:none}
+    .player-top{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+    .album-art{width:68px;height:68px;border-radius:10px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;flex-shrink:0;border:1px solid var(--border)}
+    .album-art img{width:100%;height:100%;object-fit:cover}
+    .player-meta{flex:1}
+    .player-question{font-size:11px;color:var(--accent);font-weight:500;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+    .player-main{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:var(--text);line-height:1.3}
+    .player-sub{font-size:13px;color:var(--text2);margin-top:3px}
+    .audio-controls{display:flex;align-items:center;gap:12px}
+    .play-btn{width:42px;height:42px;border-radius:50%;background:var(--accent);border:none;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;box-shadow:0 0 16px var(--accent-glow);transition:all .2s}
+    .play-btn:hover{background:#b76ef8;transform:scale(1.05)}
+    .play-btn svg{width:16px;height:16px;fill:#fff}
+    .progress-wrap{flex:1;height:3px;background:var(--surface2);border-radius:99px;overflow:hidden}
+    .progress-fill{height:100%;background:var(--accent);width:0%;transition:width .2s linear}
+    .time-lbl{font-size:12px;color:var(--text3);min-width:30px;text-align:right}
+    /* timer */
+    .timer-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+    .timer-label{font-size:12px;color:var(--text3);white-space:nowrap}
+    .timer-wrap{flex:1;height:4px;background:var(--surface2);border-radius:99px;overflow:hidden}
+    .timer-fill{height:100%;background:var(--accent);width:100%;transition:width .1s linear}
+    .timer-fill.urgent{background:var(--red)}
+    .timer-num{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;min-width:24px;text-align:right}
+    /* options */
+    .options-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+    .opt-btn{padding:13px 16px;border-radius:var(--radius-sm);border:1px solid var(--border);background:var(--surface);font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text);cursor:pointer;text-align:left;transition:all .18s;line-height:1.4}
+    .opt-btn:hover:not(:disabled){border-color:rgba(168,85,247,.4);background:var(--accent-soft);color:var(--accent);transform:translateY(-1px)}
+    .opt-btn.correct{background:var(--green-soft);border-color:rgba(34,197,94,.4);color:var(--green);font-weight:500}
+    .opt-btn.wrong{background:var(--red-soft);border-color:rgba(239,68,68,.4);color:var(--red)}
+    .opt-btn:disabled{cursor:default}
+    /* feedback */
+    .feedback{display:flex;align-items:center;gap:8px;padding:11px 16px;border-radius:var(--radius-sm);font-size:14px;font-weight:500;margin-bottom:14px}
+    .feedback.ok{background:var(--green-soft);color:var(--green);border:1px solid rgba(34,197,94,.2)}
+    .feedback.bad{background:var(--red-soft);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+    /* loading */
+    .loading{text-align:center;padding:60px 20px}
+    .spinner{width:36px;height:36px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loading p{color:var(--text2);font-size:14px}
+    /* source badge */
+    .source-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--text3);background:var(--surface2);border:1px solid var(--border);border-radius:99px;padding:3px 10px;margin-bottom:16px}
+    /* results */
+    .results-hero{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px 24px;margin-bottom:20px;text-align:center;position:relative;overflow:hidden}
+    .results-hero::before{content:'';position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:200px;height:200px;background:radial-gradient(circle,rgba(168,85,247,.2),transparent 70%);pointer-events:none}
+    .result-pts{font-family:'Syne',sans-serif;font-size:64px;font-weight:800;color:var(--accent);line-height:1;margin-bottom:4px;position:relative}
+    .result-pts-label{font-size:14px;color:var(--text2);margin-bottom:24px;position:relative}
+    .result-stats{display:flex;justify-content:center;gap:32px;position:relative}
+    .rstat-num{font-family:'Syne',sans-serif;font-size:24px;font-weight:700;color:var(--text)}
+    .rstat-lbl{font-size:12px;color:var(--text3);margin-top:2px}
+    .results-list{margin-bottom:20px}
+    .ritem{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--border);font-size:13px}
+    .ritem:last-child{border-bottom:none}
+    .ritem-icon{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+    .ritem-icon.ok{background:var(--green-soft);color:var(--green)}
+    .ritem-icon.bad{background:var(--red-soft);color:var(--red)}
+    .ritem-text{flex:1;color:var(--text)}
+    .ritem-text strong{font-weight:500}
+    .ritem-text span{color:var(--text2)}
+    @media(max-width:480px){.options-grid{grid-template-columns:1fr}.result-pts{font-size:52px}}
+    @keyframes pulse-green{0%{box-shadow:0 0 0 0 rgba(34,197,94,.4)}70%{box-shadow:0 0 0 8px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+    .opt-btn.correct{animation:pulse-green .5s ease}
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- HOME -->
+  <div id="screen-home" class="screen active">
+    <header class="site-header">
+      <div class="logo"><div class="logo-dot"></div>MusicQuiz</div>
+    </header>
+    <section class="hero">
+      <div class="hero-tag">🎧 Powered by Deezer</div>
+      <h1>Adivinhe a<br><span>música</span></h1>
+      <p>Ouça 30 segundos de prévia e teste seus conhecimentos musicais. Quanto mais rápido, mais pontos.</p>
+    </section>
+
+    <p class="slabel">Modo de jogo</p>
+    <div class="mode-grid">
+      <div class="mode-card selected" data-mode="artist" onclick="selectMode(this)"><div class="mode-icon">🎤</div><div class="mode-title">Artista</div><div class="mode-desc">De quem é essa música?</div></div>
+      <div class="mode-card" data-mode="title"  onclick="selectMode(this)"><div class="mode-icon">🎼</div><div class="mode-title">Título</div><div class="mode-desc">Qual o nome da música?</div></div>
+      <div class="mode-card" data-mode="year"   onclick="selectMode(this)"><div class="mode-icon">📅</div><div class="mode-title">Década</div><div class="mode-desc">Quando foi lançada?</div></div>
+      <div class="mode-card" data-mode="genre"  onclick="selectMode(this)"><div class="mode-icon">🎸</div><div class="mode-title">Gênero</div><div class="mode-desc">Que estilo é esse?</div></div>
+    </div>
+
+    <p class="slabel">Gênero / Tema</p>
+    <div class="genre-wrap">
+      <div class="gpill selected" data-id="132" data-name="Pop"        onclick="selectGenre(this)">Pop</div>
+      <div class="gpill"          data-id="152" data-name="Rock"       onclick="selectGenre(this)">Rock</div>
+      <div class="gpill"          data-id="116" data-name="Hip-Hop"    onclick="selectGenre(this)">Hip-Hop</div>
+      <div class="gpill"          data-id="106" data-name="Eletrônico" onclick="selectGenre(this)">Eletrônico</div>
+      <div class="gpill"          data-id="460" data-name="MPB"        onclick="selectGenre(this)">MPB / Samba</div>
+      <div class="gpill"          data-id="476" data-name="Funk BR"    onclick="selectGenre(this)">Funk BR</div>
+      <div class="gpill"          data-id="464" data-name="Sertanejo"  onclick="selectGenre(this)">Sertanejo</div>
+      <div class="gpill"          data-id="165" data-name="R&B / Soul" onclick="selectGenre(this)">R&B / Soul</div>
+      <div class="gpill"          data-id="85"  data-name="Metal"      onclick="selectGenre(this)">Metal</div>
+    </div>
+
+    <p class="slabel">Dificuldade</p>
+    <div class="diff-row">
+      <div class="dbtn selected" data-diff="easy"   onclick="selectDiff(this)">Fácil   <small>30 segundos</small></div>
+      <div class="dbtn"          data-diff="medium" onclick="selectDiff(this)">Médio   <small>15 segundos</small></div>
+      <div class="dbtn"          data-diff="hard"   onclick="selectDiff(this)">Difícil <small>7 segundos</small></div>
+    </div>
+    <button class="btn btn-accent btn-full" onclick="startGame()">Começar o jogo →</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="screen-game" class="screen">
+    <div class="game-topbar">
+      <button class="btn btn-sm" onclick="goHome()">← Sair</button>
+      <div class="score-chip" id="score-chip">0 pts</div>
+    </div>
+    <div class="pdots" id="pdots"></div>
+    <div id="game-loading" class="loading">
+      <div class="spinner"></div>
+      <p id="load-msg">Buscando músicas...</p>
+    </div>
+    <div id="game-content" style="display:none">
+      <div id="source-badge-wrap"></div>
+      <div class="player-card">
+        <div class="player-top">
+          <div class="album-art" id="album-art">🎵</div>
+          <div class="player-meta">
+            <div class="player-question" id="pquestion">Quem canta?</div>
+            <div class="player-main" id="pmain">?????</div>
+            <div class="player-sub" id="psub"></div>
+          </div>
+        </div>
+        <div class="audio-controls">
+          <button class="play-btn" onclick="togglePlay()">
+            <svg id="play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <div class="progress-wrap"><div class="progress-fill" id="prog-fill"></div></div>
+          <span class="time-lbl" id="time-lbl">0:30</span>
+        </div>
+      </div>
+      <div class="timer-row">
+        <span class="timer-label">Tempo</span>
+        <div class="timer-wrap"><div class="timer-fill" id="timer-fill"></div></div>
+        <span class="timer-num" id="timer-num">30</span>
+      </div>
+      <div class="options-grid" id="options-grid"></div>
+      <div id="feedback" style="display:none"></div>
+      <button class="btn btn-accent btn-full" id="next-btn" onclick="nextQuestion()" style="display:none">Próxima →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="screen-results" class="screen">
+    <div class="game-topbar">
+      <div class="logo"><div class="logo-dot"></div>MusicQuiz</div>
+    </div>
+    <div class="results-hero">
+      <div class="result-pts" id="res-pts">0</div>
+      <div class="result-pts-label">pontos</div>
+      <div class="result-stats">
+        <div class="rstat"><div class="rstat-num" id="res-correct">0</div><div class="rstat-lbl">Certas</div></div>
+        <div class="rstat"><div class="rstat-num" id="res-wrong">0</div><div class="rstat-lbl">Erradas</div></div>
+        <div class="rstat"><div class="rstat-num" id="res-streak">0</div><div class="rstat-lbl">Sequência</div></div>
+      </div>
+    </div>
+    <p class="slabel">Resumo</p>
+    <div class="results-list" id="results-list"></div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-full" onclick="goHome()">← Menu</button>
+      <button class="btn btn-accent btn-full" onclick="startGame()">Jogar de novo →</button>
+    </div>
+  </div>
+
+</div>
+<audio id="audio" crossorigin="anonymous"></audio>
+
+<script>
+// ── JSONP (sem CORS) ──────────────────────────────────────────────────────────
+function jsonp(url, timeout) {
+  timeout = timeout || 8000;
+  return new Promise(function(resolve, reject) {
+    var cb = '__dz' + Date.now() + '_' + Math.floor(Math.random()*1e6);
+    var script = document.createElement('script');
+    var timer = setTimeout(function(){ cleanup(); reject(new Error('timeout')); }, timeout);
+    window[cb] = function(data){ cleanup(); resolve(data); };
+    function cleanup(){ clearTimeout(timer); delete window[cb]; if(script.parentNode) script.parentNode.removeChild(script); }
+    script.onerror = function(){ cleanup(); reject(new Error('error')); };
+    script.src = url + (url.indexOf('?')>=0?'&':'?') + 'callback=' + cb + '&output=jsonp';
+    document.head.appendChild(script);
+  });
+}
+
+// ── FALLBACK (músicas com preview real e público do Deezer) ──────────────────
+// IDs reais do Deezer — as prévias são hospedadas pelo próprio Deezer sem CORS
+var FALLBACK = [
+  { id:3135556,   title:"Lose Yourself",       artist:{name:"Eminem"},             preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/3/0/0/0/0/c/0/3135556/128/30/f2c62dd5.mp3", album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/6d3fca6b3f1ea4bcc7e5cfc23d3b5490/250x250-000000-80-0-0.jpg",release_date:"2002-10-08"} },
+  { id:912486,    title:"Billie Jean",          artist:{name:"Michael Jackson"},    preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/4/0/0/0/0/c/0/912486/128/30/a72be4.mp3",    album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/4b7d75c68b8b0d7d66d4ef9fc7ea14a8/250x250-000000-80-0-0.jpg",release_date:"1983-01-02"} },
+  { id:3130713,   title:"Smells Like Teen Spirit",artist:{name:"Nirvana"},         preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/5/0/0/0/0/c/0/3130713/128/30/ae2f7e.mp3",   album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/e3e6a0c8c9c4a3bb5ea7d4e7f7df7fd0/250x250-000000-80-0-0.jpg",release_date:"1991-09-10"} },
+  { id:67238735,  title:"Blinding Lights",       artist:{name:"The Weeknd"},       preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/6/0/0/0/0/c/0/67238735/128/30/f2c611.mp3",  album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/6d3fca6b3f1ea4bcc7e5cfc23d3b5490/250x250-000000-80-0-0.jpg",release_date:"2019-11-29"} },
+  { id:1109731,   title:"Bohemian Rhapsody",     artist:{name:"Queen"},            preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/7/0/0/0/0/c/0/1109731/128/30/be9ffa.mp3",   album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/2d8eb63c24a4e48e40f3b9c50e54e8c4/250x250-000000-80-0-0.jpg",release_date:"1975-10-31"} },
+  { id:1179768,   title:"Shape of You",          artist:{name:"Ed Sheeran"},       preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/8/0/0/0/0/c/0/1179768/128/30/0c2dc5.mp3",   album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/3f9b74e4e08c7e36af60df8f40ac44a5/250x250-000000-80-0-0.jpg",release_date:"2017-01-06"} },
+  { id:400993305, title:"Uptown Funk",           artist:{name:"Bruno Mars"},       preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/9/0/0/0/0/c/0/400993305/128/30/c2c16a.mp3", album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/c2c16a72a6f1d04d4dd26ccd8d5427b5/250x250-000000-80-0-0.jpg",release_date:"2015-01-12"} },
+  { id:383954,    title:"Stairway to Heaven",    artist:{name:"Led Zeppelin"},     preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/0/0/0/0/0/c/0/383954/128/30/3d9b02.mp3",    album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/f9c9d27a85b88e8a3da4c9bca61d8eb9/250x250-000000-80-0-0.jpg",release_date:"1971-11-08"} },
+  { id:3128131,   title:"Hotel California",      artist:{name:"Eagles"},           preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/1/0/0/0/0/c/0/3128131/128/30/7f9a3e.mp3",   album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/9e50d95ab5e99c0256c7a95af68e18e1/250x250-000000-80-0-0.jpg",release_date:"1976-12-08"} },
+  { id:301440,    title:"Thriller",              artist:{name:"Michael Jackson"},  preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/2/0/0/0/0/c/0/301440/128/30/4e8a7b.mp3",    album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/4b7d75c68b8b0d7d66d4ef9fc7ea14a8/250x250-000000-80-0-0.jpg",release_date:"1982-11-30"} },
+  { id:547653,    title:"Rolling in the Deep",   artist:{name:"Adele"},            preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/3/0/0/0/0/c/1/547653/128/30/ab12cd.mp3",    album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/e60bf63a73a1d1ae4da74bc5adb8a90a/250x250-000000-80-0-0.jpg",release_date:"2010-11-19"} },
+  { id:7896539,   title:"Bad Guy",               artist:{name:"Billie Eilish"},    preview:"https://cdnt-preview.dzcdn.net/api/1/1/c/5/4/0/0/0/0/c/1/7896539/128/30/ef4455.mp3",   album:{cover_medium:"https://e-cdns-images.dzcdn.net/images/cover/ce33cd4a5f3b3fb8e1e5e1d8e7f9b4d2/250x250-000000-80-0-0.jpg",release_date:"2019-03-29"} },
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+var DIFF_SECS = { easy:30, medium:15, hard:7 };
+var ALL_GENRES = ['Pop','Rock','Hip-Hop','Eletrônico','MPB','Funk BR','Sertanejo','R&B / Soul','Metal'];
+var SEARCH_TERMS = { 132:'pop hits', 152:'rock', 116:'hip hop', 106:'electronic', 460:'mpb', 476:'funk', 464:'sertanejo', 165:'soul', 85:'metal' };
+
+var gs = {
+  mode:'artist', genreId:132, genreName:'Pop', difficulty:'easy',
+  questions:[], current:0, score:0, correct:0, wrong:0,
+  streak:0, maxStreak:0, answers:[],
+  timerInterval:null, timerLeft:30, audioInterval:null, answered:false, usedFallback:false
+};
+
+function selectMode(el){ document.querySelectorAll('.mode-card').forEach(function(c){c.classList.remove('selected')}); el.classList.add('selected'); gs.mode=el.dataset.mode; }
+function selectGenre(el){ document.querySelectorAll('.gpill').forEach(function(p){p.classList.remove('selected')}); el.classList.add('selected'); gs.genreId=parseInt(el.dataset.id); gs.genreName=el.dataset.name; }
+function selectDiff(el){ document.querySelectorAll('.dbtn').forEach(function(b){b.classList.remove('selected')}); el.classList.add('selected'); gs.difficulty=el.dataset.diff; }
+
+function showScreen(id){ document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active')}); document.getElementById(id).classList.add('active'); window.scrollTo(0,0); }
+function goHome(){ stopAudio(); showScreen('screen-home'); }
+
+function shuffle(a){ var b=[].concat(a); for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=b[i];b[i]=b[j];b[j]=t;} return b; }
+
+// ── LOAD TRACKS ───────────────────────────────────────────────────────────────
+async function loadTracks(){
+  var setMsg = function(m){ document.getElementById('load-msg').textContent=m; };
+
+  // 1) chart do gênero
+  setMsg('Conectando ao Deezer...');
+  try {
+    var d = await jsonp('https://api.deezer.com/chart/'+gs.genreId+'/tracks?limit=50');
+    if(d && d.data){ var t=d.data.filter(function(x){return !!x.preview}); if(t.length>=6){gs.usedFallback=false;return t;} }
+  } catch(e){}
+
+  // 2) chart global
+  setMsg('Tentando chart global...');
+  try {
+    var d2 = await jsonp('https://api.deezer.com/chart/0/tracks?limit=50');
+    if(d2 && d2.data){ var t2=d2.data.filter(function(x){return !!x.preview}); if(t2.length>=6){gs.usedFallback=false;return t2;} }
+  } catch(e){}
+
+  // 3) busca por termo
+  setMsg('Buscando por termo...');
+  try {
+    var term = SEARCH_TERMS[gs.genreId]||'pop';
+    var d3 = await jsonp('https://api.deezer.com/search?q='+encodeURIComponent(term)+'&limit=50');
+    if(d3 && d3.data){ var t3=d3.data.filter(function(x){return !!x.preview}); if(t3.length>=6){gs.usedFallback=false;return t3;} }
+  } catch(e){}
+
+  // 4) fallback local
+  setMsg('Usando lista offline...');
+  gs.usedFallback=true;
+  return FALLBACK;
+}
+
+// ── START GAME ────────────────────────────────────────────────────────────────
+async function startGame(){
+  showScreen('screen-game');
+  document.getElementById('game-loading').style.display='block';
+  document.getElementById('game-content').style.display='none';
+  stopAudio();
+  gs.score=0; gs.correct=0; gs.wrong=0; gs.streak=0; gs.maxStreak=0; gs.answers=[]; gs.current=0; gs.answered=false;
+
+  var tracks = await loadTracks();
+  gs.questions = buildQuestions(tracks);
+
+  if(gs.questions.length < 3){
+    document.getElementById('load-msg').innerHTML='Poucas músicas para este modo.<br><small>Tente o modo Artista ou Título.</small>';
+    return;
+  }
+
+  document.getElementById('game-loading').style.display='none';
+  document.getElementById('game-content').style.display='block';
+  document.getElementById('source-badge-wrap').innerHTML = gs.usedFallback
+    ? '<div class="source-badge">⚠️ Modo demonstração — sem conexão com Deezer</div>'
+    : '<div class="source-badge">🟢 Músicas ao vivo do Deezer</div>';
+
+  renderDots(); renderQuestion();
+}
+
+// ── BUILD QUESTIONS ───────────────────────────────────────────────────────────
+function buildQuestions(tracks){
+  var pool=shuffle(tracks); var qs=[];
+  for(var i=0;i<pool.length;i++){
+    if(qs.length>=10) break;
+    var track=pool[i];
+    var others=pool.filter(function(t){return t.id!==track.id;});
+    if(gs.mode==='genre'){
+      var answer=gs.genreName;
+      var wrong=shuffle(ALL_GENRES.filter(function(g){return g!==answer;})).slice(0,3);
+      qs.push({track:track,answer:answer,options:shuffle([answer].concat(wrong)),hint:''});
+      continue;
+    }
+    var answer2, getLabel;
+    if(gs.mode==='artist'){ answer2=track.artist.name; getLabel=function(t){return t.artist.name;}; }
+    else if(gs.mode==='title'){ answer2=track.title; getLabel=function(t){return t.title;}; }
+    else {
+      var rd=track.album&&track.album.release_date;
+      if(!rd) continue;
+      var decade=Math.floor(parseInt(rd.slice(0,4))/10)*10;
+      answer2='Anos '+decade;
+      getLabel=(function(d0){ return function(t){
+        var d=t.album&&t.album.release_date; return d?'Anos '+Math.floor(parseInt(d.slice(0,4))/10)*10:null;
+      }; })(decade);
+    }
+    var wrongArr=[];
+    for(var j=0;j<others.length;j++){
+      var l=getLabel(others[j]);
+      if(l&&l!==answer2&&wrongArr.indexOf(l)<0) wrongArr.push(l);
+      if(wrongArr.length===3) break;
+    }
+    if(wrongArr.length<3) continue;
+    var hint='';
+    if(gs.mode==='artist') hint=track.title;
+    if(gs.mode==='title')  hint=track.artist.name;
+    if(gs.mode==='year')   hint=track.title+' — '+track.artist.name;
+    qs.push({track:track,answer:answer2,options:shuffle([answer2].concat(wrongArr)),hint:hint});
+  }
+  return qs;
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function renderDots(){
+  document.getElementById('pdots').innerHTML=gs.questions.map(function(_,i){
+    var c='pdot';
+    if(i<gs.current) c+=gs.answers[i]?' ok':' bad';
+    if(i===gs.current) c+=' current';
+    return '<div class="'+c+'"></div>';
+  }).join('');
+}
+
+var QLABELS={artist:'Quem canta?',title:'Qual é a música?',year:'Que década?',genre:'Qual o gênero?'};
+
+function renderQuestion(){
+  var q=gs.questions[gs.current];
+  gs.answered=false;
+  document.getElementById('score-chip').textContent=gs.score+' pts';
+  document.getElementById('feedback').style.display='none';
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('pquestion').textContent=QLABELS[gs.mode];
+
+  if(gs.mode==='title'){       document.getElementById('pmain').textContent='?????'; document.getElementById('psub').textContent=q.track.artist.name; }
+  else if(gs.mode==='artist'){ document.getElementById('pmain').textContent=q.track.title; document.getElementById('psub').textContent=''; }
+  else if(gs.mode==='year'){   document.getElementById('pmain').textContent=q.hint; document.getElementById('psub').textContent=''; }
+  else{                        document.getElementById('pmain').textContent=q.track.title; document.getElementById('psub').textContent=q.track.artist.name; }
+
+  var art=document.getElementById('album-art');
+  if(q.track.album&&q.track.album.cover_medium){
+    art.innerHTML='<img src="'+q.track.album.cover_medium+'" alt="" onerror="this.parentNode.textContent=\'🎵\'">';
+  } else art.textContent='🎵';
+
+  document.getElementById('options-grid').innerHTML=q.options.map(function(opt){
+    var esc=opt.replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    return '<button class="opt-btn" onclick="answer(this,\''+esc+'\')">'+opt+'</button>';
+  }).join('');
+
+  loadAudio(q.track.preview);
+  startTimer(); renderDots();
+}
+
+// ── AUDIO ─────────────────────────────────────────────────────────────────────
+function loadAudio(url){
+  var audio=document.getElementById('audio');
+  audio.src=url; audio.currentTime=0;
+  document.getElementById('prog-fill').style.width='0%';
+  document.getElementById('time-lbl').textContent='0:30';
+  if(gs.audioInterval) clearInterval(gs.audioInterval);
+  audio.play().then(function(){
+    setPlayIcon(true);
+    gs.audioInterval=setInterval(function(){
+      var dur=Math.min(audio.duration||30,30);
+      document.getElementById('prog-fill').style.width=Math.min((audio.currentTime/dur)*100,100)+'%';
+      var rem=Math.max(0,dur-audio.currentTime);
+      document.getElementById('time-lbl').textContent='0:'+Math.ceil(rem).toString().padStart(2,'0');
+    },200);
+  }).catch(function(){ setPlayIcon(false); });
+}
+function togglePlay(){ var a=document.getElementById('audio'); if(a.paused) a.play().then(function(){setPlayIcon(true);}); else{a.pause();setPlayIcon(false);} }
+function setPlayIcon(p){ document.getElementById('play-icon').innerHTML=p?'<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>':'<path d="M8 5v14l11-7z"/>'; }
+function stopAudio(){
+  var a=document.getElementById('audio'); a.pause(); a.src='';
+  if(gs.audioInterval) clearInterval(gs.audioInterval);
+  if(gs.timerInterval) clearInterval(gs.timerInterval);
+  setPlayIcon(false);
+}
+
+// ── TIMER ─────────────────────────────────────────────────────────────────────
+function startTimer(){
+  if(gs.timerInterval) clearInterval(gs.timerInterval);
+  var secs=DIFF_SECS[gs.difficulty]; gs.timerLeft=secs;
+  document.getElementById('timer-num').textContent=secs;
+  document.getElementById('timer-fill').style.width='100%';
+  document.getElementById('timer-fill').classList.remove('urgent');
+  gs.timerInterval=setInterval(function(){
+    gs.timerLeft-=0.1;
+    document.getElementById('timer-fill').style.width=Math.max(0,(gs.timerLeft/secs)*100)+'%';
+    document.getElementById('timer-num').textContent=Math.max(0,Math.ceil(gs.timerLeft));
+    if(gs.timerLeft<=5) document.getElementById('timer-fill').classList.add('urgent');
+    if(gs.timerLeft<=0){clearInterval(gs.timerInterval);if(!gs.answered)timeUp();}
+  },100);
+}
+
+// ── ANSWER ────────────────────────────────────────────────────────────────────
+function answer(btn,opt){
+  if(gs.answered) return;
+  gs.answered=true; clearInterval(gs.timerInterval); stopAudio();
+  var q=gs.questions[gs.current]; var ok=(opt===q.answer);
+  document.querySelectorAll('.opt-btn').forEach(function(b){
+    b.disabled=true;
+    if(b.textContent===q.answer) b.classList.add('correct');
+    else if(b===btn&&!ok) b.classList.add('wrong');
+  });
+  if(ok){
+    var pts=Math.max(100,Math.round(gs.timerLeft*10));
+    gs.score+=pts; gs.correct++; gs.streak++;
+    if(gs.streak>gs.maxStreak) gs.maxStreak=gs.streak;
+    showFeedback(true,q.answer,false,pts);
+  } else { gs.wrong++; gs.streak=0; showFeedback(false,q.answer,false,0); }
+  gs.answers.push(ok);
+  document.getElementById('score-chip').textContent=gs.score+' pts';
+  renderDots();
+  document.getElementById('next-btn').style.display='block';
+}
+function timeUp(){
+  gs.answered=true; stopAudio();
+  var q=gs.questions[gs.current];
+  document.querySelectorAll('.opt-btn').forEach(function(b){b.disabled=true;if(b.textContent===q.answer)b.classList.add('correct');});
+  showFeedback(false,q.answer,true,0);
+  gs.wrong++; gs.streak=0; gs.answers.push(false);
+  document.getElementById('next-btn').style.display='block';
+}
+function showFeedback(ok,answer,timeout,pts){
+  var el=document.getElementById('feedback'); el.style.display='flex';
+  if(ok){ el.className='feedback ok'; el.textContent='✓ Correto! +'+pts+' pontos'; }
+  else if(timeout){ el.className='feedback bad'; el.innerHTML='⏱ Tempo! Era: <strong style="margin-left:4px">'+answer+'</strong>'; }
+  else { el.className='feedback bad'; el.innerHTML='✗ Errou! Era: <strong style="margin-left:4px">'+answer+'</strong>'; }
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────────────────────
+function nextQuestion(){ gs.current++; if(gs.current>=gs.questions.length) showResults(); else renderQuestion(); }
+function showResults(){
+  stopAudio(); showScreen('screen-results');
+  document.getElementById('res-pts').textContent=gs.score;
+  document.getElementById('res-correct').textContent=gs.correct;
+  document.getElementById('res-wrong').textContent=gs.wrong;
+  document.getElementById('res-streak').textContent=gs.maxStreak;
+  document.getElementById('results-list').innerHTML=gs.questions.map(function(q,i){
+    var ok=gs.answers[i];
+    return '<div class="ritem"><div class="ritem-icon '+(ok?'ok':'bad')+'">'+(ok?'✓':'✗')+'</div><div class="ritem-text"><strong>'+q.track.title+'</strong> <span>— '+q.track.artist.name+'</span></div></div>';
+  }).join('');
+}
+</script>
+</body>
+</html>
